@@ -4,21 +4,17 @@ server:
 spring:
   application:
     name: kafka-analytics
-  # Oracle Autonomous Database de RutaExpress (misma conexión que Shipments, con wallet).
-  # Ejemplo: DB_URL=jdbc:oracle:thin:@rutaexpress_medium?TNS_ADMIN=/opt/oracle/wallet
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: oracle.jdbc.OracleDriver
   jpa:
-    # update: Hibernate crea la tabla ANALYTICS_SHIPMENT_EVENTS si no existe (igual que Shipments).
-    # Si el DBA crea la tabla con docs/oracle/analytics_schema.sql, usar JPA_DDL_AUTO=validate.
     hibernate:
       ddl-auto: ${JPA_DDL_AUTO:update}
     open-in-view: false
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:10.0.11.43:9092,10.0.11.43:9094,10.0.11.43:9095}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     properties:
       security.protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
     producer:
@@ -35,15 +31,17 @@ spring:
       auto-offset-reset: earliest
     listener:
       ack-mode: record
-      concurrency: ${KAFKA_LISTENER_CONCURRENCY:3}
+      concurrency: ${KAFKA_LISTENER_CONCURRENCY:1}
 
 app:
   kafka:
     topics:
       shipments: ${KAFKA_TOPIC_SHIPMENTS:rutaexpress.shipments.events.v1}
       analytics: ${KAFKA_TOPIC_ANALYTICS:rutaexpress.shipments.analytics.v1}
+      audit-timeline: ${KAFKA_TOPIC_AUDIT_TIMELINE:rutaexpress.audit.timeline.v1}
       dead-letter-suffix: ${KAFKA_DLT_SUFFIX:.DLT}
     consumer-group: ${KAFKA_CONSUMER_GROUP:rutaexpress-kafka-analytics-v1}
+    audit-consumer-group: ${KAFKA_AUDIT_CONSUMER_GROUP:rutaexpress-audit-timeline-v1}
     publish-timeout: ${KAFKA_PUBLISH_TIMEOUT:10s}
     retry-interval: ${KAFKA_RETRY_INTERVAL:1s}
     retry-max-attempts: ${KAFKA_RETRY_MAX_ATTEMPTS:2}
